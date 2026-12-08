@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gatehouse: say it once, approve what runs</title>
+<meta name="description" content="Type one sentence. Get a full 7-day company plan in under a second, every risky step held at a gate, every dollar on a ledger.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%2317191b%27/%3E%3Cpath d=%27M16 6v20%27 stroke=%27%23d9421c%27 stroke-width=%273%27/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css"></head><body>
+<div class="wrap">
+<header class="top"><a class="logo" href="./"><span class="arch"></span>Gatehouse</a><nav><a href="#how">How it works</a><a href="#gates">The gates</a><a href="app.html">Open dashboard</a></nav></header>
+<section class="hero">
+ <div>
+  <p class="eyebrow">Plan fast. Spend slow.</p>
+  <h1>One sentence in. A company plan out. <em>Nothing runs</em> until you say.</h1>
+  <p class="lede">Describe the business. Gatehouse writes the 7-day plan in under a second, drafts the paperwork, and parks every send, post, signup and payment at a gate with a price on it. You approve. It logs. The budget cap is a wall, not a suggestion.</p>
+  <div class="chips" aria-label="Examples">
+   <button class="chip" data-s="A bookkeeping service for small bakeries in Accra at $150/month">Bookkeeping for bakeries</button>
+   <button class="chip" data-s="A mobile app called Tally that tracks invoices for freelance designers">Invoice app</button>
+   <button class="chip" data-s="A weekly newsletter on solar power for smallholder farmers">Solar newsletter</button>
+   <button class="chip" data-s="A cafe in Kumasi serving single-origin coffee">Cafe</button>
+  </div>
+ </div>
+ <form class="compose" id="f"><label for="b">Describe the company</label>
+  <textarea id="b" required minlength="12" placeholder="I want to start a ... for ... at $..."></textarea>
+  <div class="row"><label class="cap">Spend cap $<input id="cap" type="number" min="0" value="0" inputmode="numeric" aria-label="Spend cap in dollars"></label><button class="btn" type="submit">Build the plan</button></div>
+  <p id="msg" style="margin:10px 0 0;font-size:13px;color:var(--mute);font-family:var(--mono)"></p>
+ </form>
+</section>
+<section class="sec" id="how"><h2>Fast where it is safe. Slow where it counts.</h2><p style="color:var(--mute);margin:0">Drafting is free and instant. Acting on the outside world is gated.</p>
+<div class="grid3">
+ <div class="tile"><div class="n">01</div><h3>Plan in milliseconds</h3><p>Positioning, ideal customer, offer, landing copy, outreach and a week-one review, laid out day by day. Built in your browser by a rules engine, so it is instant and costs nothing.</p></div>
+ <div class="tile"><div class="n">02</div><h3>Every risky step is gated</h3><p>Sends, posts, accounts and spend wait in an approval queue. Edit the cost, add a note, approve or reject. Nothing is released without a recorded yes.</p></div>
+ <div class="tile"><div class="n">03</div><h3>A ledger you can verify</h3><p>Each decision is chained to the one before it with a SHA-256 hash. Change one line afterwards and the check fails and names the line.</p></div>
+</div></section>
+<section class="sec" id="gates"><h2>What needs a yes</h2>
+<div class="ladder">
+ <div><b>Draft</b><span>Copy, specs, templates, reviews</span><span>Runs on its own. Nothing leaves.</span></div>
+ <div><b>Send</b><span>Emails and messages to real people</span><span>Approval required. You see the words.</span></div>
+ <div><b>Publish</b><span>Pages and public posts</span><span>Approval required.</span></div>
+ <div><b>Account</b><span>Inboxes, payment links</span><span>Approval required.</span></div>
+ <div><b>Spend</b><span>Domains, ads, samples</span><span>Approval, within the cap. Over the cap is refused.</span></div>
+</div></section>
+<footer class="foot">Gatehouse prepares and records. It does not send, post or pay on its own; approved items are released as packets you carry out. Plans come from templates, so treat them as a first draft to edit.</footer>
+</div>
+<script src="engine.js"></script>
+<script>
+const f=document.getElementById('f'),b=document.getElementById('b'),msg=document.getElementById('msg');
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{b.value=c.dataset.s;b.focus()});
+f.onsubmit=async e=>{e.preventDefault();const t0=performance.now();
+ const co=await Gatehouse.newCompany(b.value,Math.max(0,Number(document.getElementById('cap').value)||0));
+ const all=JSON.parse(localStorage.getItem('gh.cos')||'[]');all.push(co);localStorage.setItem('gh.cos',JSON.stringify(all));
+ msg.textContent='Plan built in '+co.plan.ms+' ms, '+co.plan.tasks.length+' tasks, '+co.plan.gated+' gated. Opening...';
+ setTimeout(()=>location.href='app.html#'+co.id,350)};
+</script></body></html>
