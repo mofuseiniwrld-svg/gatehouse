@@ -3,7 +3,7 @@ pages_build_output_dir = "."
 compatibility_date = "2026-10-12"
 
 [vars]
-BUILD = "48h-2026-12-11T16:30Z"
+BUILD = "48h-2026-12-11T16:32Z"
 
 [[kv_namespaces]]
 binding = "SESSIONS"

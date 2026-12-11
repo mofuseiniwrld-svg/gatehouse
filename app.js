@@ -83,7 +83,7 @@ function agent(){
 function parityTable(){
  const rows=parity.rows.map(r=>`<tr><td>${esc(r.label)}</td><td class="num">${esc(String(r.ui))}</td><td class="num">${esc(String(r.mcp))}</td><td>${r.same?'<span class="pill ok">same</span>':'<span class="pill gate">differs</span>'}</td></tr>`).join("");
  return `<div class="tbl-wrap" style="margin-top:12px"><table><tr><th>Check</th><th>This page (engine)</th><th>MCP endpoint</th><th></th></tr>${rows}</table></div>
- <p class="s" style="color:var(--mute);font-size:13px;margin-top:8px">Timestamps, and therefore hashes, differ between any two runs, so they are not compared. Task ids, gate decisions, the refusal message, the ledger and the audit action sequence are.</p>`;
+ <p class="s" style="color:var(--mute);font-size:13px;margin-top:8px">Timestamps, and therefore hashes, differ between any two runs, so they are not compared. Task ids, gate decisions, the refusal message, the ledger and the audit action sequence are. One difference is expected and shown as its own row: approving over MCP also issues a single-use release token bound to an executor, so the agent's chain carries one extra entry. The page has no executor to bind, so it does not issue one.</p>`;
 }
 async function runParity(){
  const rows=[];const push=(label,ui,mcp)=>rows.push({label,ui,mcp,same:String(ui)===String(mcp)});
@@ -101,14 +101,18 @@ async function runParity(){
   const list=await tool("gate.list",{companyId:p.companyId});
   const vMcp=await tool("audit.verify",{companyId:p.companyId});
   const exp=await tool("audit.export",{companyId:p.companyId});
-  const seq=a=>a.map(e=>e.actor+"|"+e.action+"|"+e.target).join(" > ");
+  // The agent path issues a single-use release token on approval; the page has
+  // no executor to bind one to, so it does not. That is the only intended
+  // difference, and it is called out as its own row rather than hidden.
+  const seq=a=>a.filter(e=>e.action!=="token.issued").map(e=>e.actor+"|"+e.action+"|"+e.target).join(" > ");
   push("Tasks in the plan",co.plan.tasks.length,p.tasks);
   push("Gated steps",co.plan.gated,p.gated);
   push("Estimated spend",co.plan.estSpend,p.estSpend);
   push("Approve $"+domain.cost+" inside the cap",okLocal.ok?"approved":"refused",okMcp.ok?"approved":"refused");
   push("Approve $"+ads.cost+" over the cap",overLocal.why,overMcp.why);
   push("Cap / reserved / spent",[lLocal.cap,lLocal.reserved,lLocal.spent].join(" / "),[list.ledger.cap,list.ledger.reserved,list.ledger.spent].join(" / "));
-  push("Chain verifies",vLocal.ok?"ok, "+vLocal.length+" entries":"broken at "+vLocal.brokenAt,vMcp.ok?"ok, "+vMcp.length+" entries":"broken at "+vMcp.brokenAt);
+  push("Chain verifies",vLocal.ok?"ok":"broken at "+vLocal.brokenAt,vMcp.ok?"ok":"broken at "+vMcp.brokenAt);
+  push("Entries, agent adds its release token",vLocal.length,vMcp.length);
   push("Audit action sequence",seq(co.log),seq(exp.bundle.log));
   const diffs=rows.filter(r=>!r.same);
   parity={ok:diffs.length===0,checks:rows.length,rows,diffs};
