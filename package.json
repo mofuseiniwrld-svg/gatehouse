@@ -1,0 +1,10 @@
+{
+  "name": "gatehouse",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Approval gates, a hard spend cap and a hash-chained audit for AI agent actions.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
