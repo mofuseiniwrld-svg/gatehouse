@@ -150,3 +150,25 @@ test("two writers on one company cannot fork the chain", async () => {
   await store.put(companyId, a.company, a.version);
   await assert.rejects(() => store.put(companyId, b.company, b.version), (e) => e instanceof StoreConflict);
 });
+
+test("a refused approval leaves the plan untouched, so the real amount can still be approved", async () => {
+  const { store, companyId } = await made(50);
+  const t = await pendingTask(store, companyId);
+  const planned = t.cost;
+
+  const refused = await handleTool("gate.approve", { companyId, taskId: t.taskId, executor: "mailer", amount: 80 }, store);
+  assert.equal(refused.ok, false);
+  assert.equal(refused.plannedCost, planned);
+
+  const still = await pendingTask(store, companyId);
+  assert.equal(still.cost, planned, "a refusal must not rewrite the plan's price");
+
+  const approved = await handleTool("gate.approve", { companyId, taskId: t.taskId, executor: "mailer" }, store);
+  assert.equal(approved.ok, true);
+  assert.equal(approved.release.amount, planned);
+
+  const { company } = await store.get(companyId);
+  assert.equal(company.log.some((e) => e.action === "edited"), false);
+  assert.equal(company.log.filter((e) => e.action === "approve.blocked").length, 1);
+  assert.equal((await verifyLog(company.log)).ok, true);
+});

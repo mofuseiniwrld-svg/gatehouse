@@ -142,17 +142,17 @@ export async function handleTool(name, args = {}, store, opts = {}) {
     const task = rec.company.plan.tasks.find((t) => t.id === taskId);
     if (!task) throw new ToolError("NOT_FOUND", `No task "${taskId}".`);
 
-    // An amount supplied by the caller is recorded as a price edit first, so the
-    // chain shows the change before the approval that follows it.
-    if (args.amount !== undefined) {
-      const asked = need(args, "amount", num, "number");
-      if (asked !== task.cost) await edit(rec.company, taskId, "cost", asked);
-    }
+    // An amount supplied by the caller is the limit this approval authorises, not
+    // a permanent change to the plan. A refusal must leave the task exactly as it
+    // was, so an agent that tries a higher amount can still approve the real one.
+    const plannedCost = task.cost;
+    if (args.amount !== undefined) task.cost = need(args, "amount", num, "number");
 
     const result = await approve(rec.company, taskId, args.note);
     if (!result.ok) {
+      task.cost = plannedCost;
       await save(store, companyId, rec);
-      return { ok: false, why: result.why, taskId, status: task.status };
+      return { ok: false, why: result.why, taskId, status: task.status, plannedCost };
     }
 
     const issuedAt = new Date();
