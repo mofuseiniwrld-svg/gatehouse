@@ -1,4 +1,5 @@
-const G=Gatehouse,$=s=>document.querySelector(s);
+import * as G from "./src/engine.mjs";
+const $=s=>document.querySelector(s);
 let cos=JSON.parse(localStorage.getItem('gh.cos')||'[]'),cur=null,tab='plan',lastVerify=null,warn={};
 const save=()=>localStorage.setItem('gh.cos',JSON.stringify(cos));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -37,8 +38,8 @@ function render(){const root=$('#root');
  root.innerHTML=`<div class="app"><aside class="side"><div class="panel"><h4>Brief</h4><div class="brief">${esc(b.raw)}</div></div>
  <div class="panel"><h4>Read as</h4><div class="kv"><span>Name</span><span>${esc(b.name)}</span></div><div class="kv"><span>Type</span><span>${b.label}</span></div><div class="kv"><span>For</span><span>${esc(b.audience)}</span></div><div class="kv"><span>Price</span><span>${esc(cur.plan.price)}</span></div><div class="kv"><span>Built in</span><span class="num">${cur.plan.ms} ms</span></div></div>
  <div class="panel"><h4>Position</h4><div style="font-size:14px">${esc(cur.plan.positioning)}</div><div style="font-size:14px;margin-top:8px;color:var(--mute)">${esc(cur.plan.firstMove)}</div></div></aside>
- <main><div class="tabs" role="tablist">${[['plan','Plan'],['approvals','Approvals'],['budget','Budget'],['audit','Audit log']].map(([k,n])=>`<button class="tab" role="tab" aria-selected="${tab===k}" data-tab="${k}">${n}${k==='approvals'&&pend?`<span class="badge">${pend}</span>`:''}</button>`).join('')}</div>
- <div id="pane">${tab==='plan'?plan():tab==='approvals'?approvals():tab==='budget'?budget():audit()}</div></main></div>`;
+ <main><div class="tabs" role="tablist">${[['plan','Plan'],['approvals','Approvals'],['budget','Budget'],['audit','Audit log'],['agent','Agent access']].map(([k,n])=>`<button class="tab" role="tab" aria-selected="${tab===k}" data-tab="${k}">${n}${k==='approvals'&&pend?`<span class="badge">${pend}</span>`:''}</button>`).join('')}</div>
+ <div id="pane">${tab==='plan'?plan():tab==='approvals'?approvals():tab==='budget'?budget():tab==='audit'?audit():agent()}</div></main></div>`;
  root.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{tab=t.dataset.tab;render()});
  const q=(el,s)=>el.closest('.task').querySelector(s);
  root.querySelectorAll('[data-a]').forEach(el=>{if(el.tagName!=='BUTTON')return;el.onclick=async()=>{const id=el.closest('.task').dataset.id,a=el.dataset.a;let r;
@@ -49,7 +50,69 @@ function render(){const root=$('#root');
   save();render()}});
  const sc=$('#setcap');if(sc)sc.onclick=async()=>{const r=await G.setCap(cur,Math.max(0,Number($('#cap').value)||0));toast(r.ok?'Cap updated and logged.':r.why);save();render()};
  const vb=$('#verify');if(vb)vb.onclick=async()=>{lastVerify=await G.verifyLog(cur.log);render()};
+ const pb=$('#parity');if(pb)pb.onclick=runParity;
  const dl=(n,txt,m)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:m}));a.download=n;a.click()};
  const jb=$('#json');if(jb)jb.onclick=()=>dl(b.name+'-audit.json',JSON.stringify(cur.log,null,2),'application/json');
  const cb=$('#csv');if(cb)cb.onclick=()=>dl(b.name+'-audit.csv','seq,ts,actor,action,target,detail,hash\n'+cur.log.map(e=>[e.seq,e.ts,e.actor,e.action,e.target,'"'+e.detail.replace(/"/g,'""')+'"',e.hash].join(',')).join('\n'),'text/csv')}
 addEventListener('hashchange',()=>{pick();render()});pick();render();
+
+/* --- Agent access: the MCP endpoint, and a live parity check against it ---
+   The page runs src/engine.mjs; the hosted endpoint runs the same file over
+   MCP. The parity check drives both and compares what they decide. */
+const MCP_URL=(location.hostname.endsWith("pages.dev")?location.origin:"https://gatehouse-mcp.pages.dev")+"/mcp";
+const PARITY_BRIEF="A bookkeeping service for small bakeries in Accra at $150/month";
+const PARITY_CAP=20;
+let health=null,parity=null;
+
+async function rpc(method,params){const r=await fetch(MCP_URL,{method:"POST",headers:{"content-type":"application/json","accept":"application/json, text/event-stream"},body:JSON.stringify({jsonrpc:"2.0",id:Math.floor(Math.random()*1e6),method,params})});if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+async function tool(name,args){const j=await rpc("tools/call",{name,arguments:args});const t=j.result&&j.result.content&&j.result.content[0]&&j.result.content[0].text;if(!t)throw new Error((j.error&&j.error.message)||"no result");return JSON.parse(t)}
+
+function agent(){
+ const cfg=JSON.stringify({mcpServers:{gatehouse:{url:MCP_URL}}},null,2);
+ return `<div class="panel"><h4>Agent access</h4>
+ <p style="margin:0 0 10px;font-size:14px">This page and the endpoint below run the same engine module: the same gates, the same cap, the same hash chain. An agent calls it over MCP, and nothing is re-implemented for agents.</p>
+ <div class="kv"><span>MCP endpoint</span><span class="num">${esc(MCP_URL)}</span></div>
+ <div class="kv"><span>Transport</span><span>Streamable HTTP, MCP 2025-06-18</span></div>
+ <div class="kv"><span>Build</span><span class="num">${health?esc(health.build):"checking..."}</span></div>
+ <div class="kv"><span>Tools</span><span class="num">${health?health.tools.length:"..."}</span></div>
+ <div class="kv"><span>Store</span><span>${health?esc(health.store):"..."}</span></div>
+ <pre class="art" style="margin:12px 0 0">${esc(cfg)}</pre>
+ <div class="actions" style="margin-top:14px"><button class="btn sm" id="parity">Run parity check</button>${parity?`<span class="pill ${parity.ok?"ok":"gate"}">${parity.ok?"Identical on "+parity.checks+" checks":"Mismatch on "+parity.diffs.length}</span>`:""}</div>
+ ${parity?parityTable():""}</div>`;
+}
+function parityTable(){
+ const rows=parity.rows.map(r=>`<tr><td>${esc(r.label)}</td><td class="num">${esc(String(r.ui))}</td><td class="num">${esc(String(r.mcp))}</td><td>${r.same?'<span class="pill ok">same</span>':'<span class="pill gate">differs</span>'}</td></tr>`).join("");
+ return `<div class="tbl-wrap" style="margin-top:12px"><table><tr><th>Check</th><th>This page (engine)</th><th>MCP endpoint</th><th></th></tr>${rows}</table></div>
+ <p class="s" style="color:var(--mute);font-size:13px;margin-top:8px">Timestamps, and therefore hashes, differ between any two runs, so they are not compared. Task ids, gate decisions, the refusal message, the ledger and the audit action sequence are.</p>`;
+}
+async function runParity(){
+ const rows=[];const push=(label,ui,mcp)=>rows.push({label,ui,mcp,same:String(ui)===String(mcp)});
+ try{
+  health=await (await fetch("/health")).json();
+  const co=await G.newCompany(PARITY_BRIEF,PARITY_CAP);
+  const domain=co.plan.tasks.find(t=>t.title==="Register the domain");
+  const ads=co.plan.tasks.find(t=>t.title==="Run a 3-day paid test");
+  const okLocal=await G.approve(co,domain.id,"parity");
+  const overLocal=await G.approve(co,ads.id,"parity");
+  const lLocal=G.ledger(co);const vLocal=await G.verifyLog(co.log);
+  const p=await tool("plan.create",{brief:PARITY_BRIEF,cap:PARITY_CAP});
+  const okMcp=await tool("gate.approve",{companyId:p.companyId,taskId:domain.id,executor:"operator"});
+  const overMcp=await tool("gate.approve",{companyId:p.companyId,taskId:ads.id,executor:"operator"});
+  const list=await tool("gate.list",{companyId:p.companyId});
+  const vMcp=await tool("audit.verify",{companyId:p.companyId});
+  const exp=await tool("audit.export",{companyId:p.companyId});
+  const seq=a=>a.map(e=>e.actor+"|"+e.action+"|"+e.target).join(" > ");
+  push("Tasks in the plan",co.plan.tasks.length,p.tasks);
+  push("Gated steps",co.plan.gated,p.gated);
+  push("Estimated spend",co.plan.estSpend,p.estSpend);
+  push("Approve $"+domain.cost+" inside the cap",okLocal.ok?"approved":"refused",okMcp.ok?"approved":"refused");
+  push("Approve $"+ads.cost+" over the cap",overLocal.why,overMcp.why);
+  push("Cap / reserved / spent",[lLocal.cap,lLocal.reserved,lLocal.spent].join(" / "),[list.ledger.cap,list.ledger.reserved,list.ledger.spent].join(" / "));
+  push("Chain verifies",vLocal.ok?"ok, "+vLocal.length+" entries":"broken at "+vLocal.brokenAt,vMcp.ok?"ok, "+vMcp.length+" entries":"broken at "+vMcp.brokenAt);
+  push("Audit action sequence",seq(co.log),seq(exp.bundle.log));
+  const diffs=rows.filter(r=>!r.same);
+  parity={ok:diffs.length===0,checks:rows.length,rows,diffs};
+ }catch(e){parity={ok:false,checks:rows.length,rows,diffs:[{label:"error",ui:"",mcp:String(e&&e.message||e),same:false}]}}
+ render();
+}
+fetch("/health").then(r=>r.json()).then(h=>{health=h;if(tab==="agent")render()}).catch(()=>{});

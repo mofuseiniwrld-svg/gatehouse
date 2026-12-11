@@ -1,0 +1,10 @@
+name = "gatehouse-mcp"
+pages_build_output_dir = "."
+compatibility_date = "2026-10-12"
+
+[vars]
+BUILD = "48h-2026-12-11T16:30Z"
+
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "668d61651c3e4c07b3bf88ce5d004401"

@@ -38,8 +38,8 @@
 </div></section>
 <footer class="foot">Gatehouse prepares and records. It does not send, post or pay on its own; approved items are released as packets you carry out. Plans come from templates, so treat them as a first draft to edit.</footer>
 </div>
-<script src="engine.js"></script>
-<script>
+<script type="module">
+import * as Gatehouse from "./src/engine.mjs";
 const f=document.getElementById('f'),b=document.getElementById('b'),msg=document.getElementById('msg');
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{b.value=c.dataset.s;b.focus()});
 f.onsubmit=async e=>{e.preventDefault();const t0=performance.now();
