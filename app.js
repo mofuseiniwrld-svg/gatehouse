@@ -77,11 +77,11 @@ function agent(){
  <div class="kv"><span>Tools</span><span class="num">${health?health.tools.length:"..."}</span></div>
  <div class="kv"><span>Store</span><span>${health?esc(health.store):"..."}</span></div>
  <pre class="art" style="margin:12px 0 0">${esc(cfg)}</pre>
- <div class="actions" style="margin-top:14px"><button class="btn sm" id="parity">Run parity check</button>${parity?`<span class="pill ${parity.ok?"ok":"gate"}">${parity.ok?"Identical on "+parity.checks+" checks":"Mismatch on "+parity.diffs.length}</span>`:""}</div>
+ <div class="actions" style="margin-top:14px"><button class="btn sm" id="parity">Run parity check</button>${parity?`<span class="pill ${parity.ok?"ok":"gate"}">${parity.ok?("Identical on "+parity.checks+" checks"+(parity.intended?", "+parity.intended+" intended difference":"")):("Mismatch on "+parity.diffs.length)}</span>`:""}</div>
  ${parity?parityTable():""}</div>`;
 }
 function parityTable(){
- const rows=parity.rows.map(r=>`<tr><td>${esc(r.label)}</td><td class="num">${esc(String(r.ui))}</td><td class="num">${esc(String(r.mcp))}</td><td>${r.same?'<span class="pill ok">same</span>':'<span class="pill gate">differs</span>'}</td></tr>`).join("");
+ const rows=parity.rows.map(r=>`<tr><td>${esc(r.label)}</td><td class="num">${esc(String(r.ui))}</td><td class="num">${esc(String(r.mcp))}</td><td>${r.same?'<span class="pill ok">same</span>':(r.expected?'<span class="pill">by design</span>':'<span class="pill gate">differs</span>')}</td></tr>`).join("");
  return `<div class="tbl-wrap" style="margin-top:12px"><table><tr><th>Check</th><th>This page (engine)</th><th>MCP endpoint</th><th></th></tr>${rows}</table></div>
  <p class="s" style="color:var(--mute);font-size:13px;margin-top:8px">Timestamps, and therefore hashes, differ between any two runs, so they are not compared. Task ids, gate decisions, the refusal message, the ledger and the audit action sequence are. One difference is expected and shown as its own row: approving over MCP also issues a single-use release token bound to an executor, so the agent's chain carries one extra entry. The page has no executor to bind, so it does not issue one.</p>`;
 }
@@ -112,10 +112,11 @@ async function runParity(){
   push("Approve $"+ads.cost+" over the cap",overLocal.why,overMcp.why);
   push("Cap / reserved / spent",[lLocal.cap,lLocal.reserved,lLocal.spent].join(" / "),[list.ledger.cap,list.ledger.reserved,list.ledger.spent].join(" / "));
   push("Chain verifies",vLocal.ok?"ok":"broken at "+vLocal.brokenAt,vMcp.ok?"ok":"broken at "+vMcp.brokenAt);
-  push("Entries, agent adds its release token",vLocal.length,vMcp.length);
+  rows.push({label:"Entries, agent adds its release token",ui:vLocal.length,mcp:vMcp.length,same:vLocal.length===vMcp.length,expected:true});
   push("Audit action sequence",seq(co.log),seq(exp.bundle.log));
-  const diffs=rows.filter(r=>!r.same);
-  parity={ok:diffs.length===0,checks:rows.length,rows,diffs};
+  const diffs=rows.filter(r=>!r.same&&!r.expected);
+  const intended=rows.filter(r=>r.expected&&!r.same).length;
+  parity={ok:diffs.length===0,checks:rows.filter(r=>!r.expected).length,rows,diffs,intended};
  }catch(e){parity={ok:false,checks:rows.length,rows,diffs:[{label:"error",ui:"",mcp:String(e&&e.message||e),same:false}]}}
  render();
 }
