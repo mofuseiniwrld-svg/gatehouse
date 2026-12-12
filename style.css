@@ -243,3 +243,86 @@ html[data-style=block][data-theme] .chip{background:var(--card);color:var(--ink)
 html[data-style=block][data-theme] .ladder{background:var(--card);border:2px solid var(--ink);box-shadow:var(--shadow)}
 html[data-style=block][data-theme] .ladder b{color:var(--ink)}
 html[data-style=block][data-theme] .foot{background:var(--ink);color:var(--paper)}
+
+/* ============================================================
+   Gatehouse dashboard — same block tokens as the landing shell.
+   Skin only: colour, border, shadow, type. No layout rules, no
+   behaviour, no copy. Approve is the red primary, Reject the
+   outlined secondary. Everything below is additive.
+   ============================================================ */
+html,body{background:var(--paper)}
+.wrap{background:var(--paper)}
+.app{background:var(--paper);color:var(--ink);font-family:var(--sans)}
+.top{background:var(--card);border-bottom:2px solid var(--ink)}
+.top select,#sw{background:var(--card);border:2px solid var(--ink);border-radius:0;
+  font:700 13px/1 var(--sans);padding:10px 12px;color:var(--ink);box-shadow:none}
+
+/* tabs */
+.tabs{background:transparent;border-bottom:2px solid var(--ink);gap:0}
+.tab{background:transparent;border:0;border-right:2px solid var(--ink);border-radius:0;
+  font:800 12px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);
+  padding:16px 20px;margin:0}
+.tab:first-child{border-left:2px solid var(--ink)}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.tab:hover{background:var(--red);color:var(--paper)}
+.tab .badge{background:var(--red);color:var(--paper);border:0;border-radius:0;
+  font:800 11px/1 var(--mono);padding:4px 6px;margin-left:8px}
+.tab[aria-selected="true"] .badge{background:var(--paper);color:var(--red)}
+
+/* blocks */
+.panel,.task,.stat,.side,.queue,.art,.day,.brief,.tbl-wrap,.card{background:var(--card);
+  border:2px solid var(--ink);border-radius:0;box-shadow:var(--shadow-sm)}
+.panel{padding:24px}
+.panel h4,.task .t,.task h3,.sec h2,h3,h4{font-family:var(--sans);font-weight:800;
+  letter-spacing:-.02em;color:var(--ink)}
+.task{border-left-width:2px}
+.task[data-status="approved"]{border-left:8px solid var(--ink)}
+.task[data-status="pending"]{border-left:8px solid var(--red)}
+.kv{border-bottom:1px solid #ded5c4;font-family:var(--sans)}
+.kv:last-child{border-bottom:0}
+.kv .num,.num{font-family:var(--mono);font-weight:600;color:var(--ink)}
+.s,.sm,.why,.empty{color:var(--muted)}
+
+/* pills */
+.pill{background:var(--paper);border:2px solid var(--ink);border-radius:0;
+  font:700 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:6px 9px;color:var(--ink)}
+.pill.ok{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.pill.gate{background:var(--paper);color:var(--red);border-color:var(--red)}
+.pill.bad{background:var(--red);color:var(--paper);border-color:var(--red)}
+
+/* buttons: approve is the red primary, reject the outlined secondary */
+.btn{background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:0;
+  box-shadow:var(--shadow-sm);font:800 13px/1 var(--sans);letter-spacing:.02em;padding:14px 18px;
+  transition:transform .12s ease,box-shadow .12s ease}
+.btn:hover{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+.btn[data-a="approve"]{background:var(--red);color:var(--paper);border-color:var(--ink)}
+.btn[data-a="reject"]{background:var(--card);color:var(--ink)}
+.btn.ghost{background:transparent;box-shadow:none}
+.btn.ghost:hover{box-shadow:none;background:var(--ink);color:var(--paper)}
+.btn:disabled,.btn[disabled]{background:#ddd5c6;color:#8a8175;border-color:#8a8175;box-shadow:none;
+  transform:none;cursor:not-allowed}
+.btn[data-a="approve"]:disabled{background:#ddd5c6;color:#8a8175}
+
+/* fields */
+input,select,textarea{background:var(--card);border:2px solid var(--ink);border-radius:0;
+  font-family:var(--sans);color:var(--ink);box-shadow:none}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--red);outline-offset:0}
+.cost input{font-family:var(--mono);font-weight:600}
+
+/* tables and audit */
+.tbl-wrap{overflow:hidden}
+table{width:100%;border-collapse:collapse;font-family:var(--sans)}
+th{background:var(--ink);color:var(--paper);font:800 11px/1 var(--mono);letter-spacing:.12em;
+  text-transform:uppercase;text-align:left;padding:12px 14px;border:0}
+td{border-top:1px solid #ded5c4;padding:12px 14px;font-size:14px}
+tr:nth-child(even) td{background:#fdfbf6}
+
+/* stats and meters */
+.stat{border-radius:0}
+.stat .n,.stat b{font:800 34px/1 var(--sans);letter-spacing:-.04em}
+.meter{background:var(--paper);border:2px solid var(--ink);border-radius:0;overflow:hidden}
+.meter i,.meter span{background:var(--red)}
+
+/* toast */
+.toast{background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:0;
+  box-shadow:var(--shadow-sm);font:700 14px/1.4 var(--sans)}
